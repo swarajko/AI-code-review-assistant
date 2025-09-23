@@ -1,11 +1,12 @@
 # 🔍 AI Code Review Assistant
 
-An intelligent, AI-powered code review system that automatically analyzes code for bugs, security vulnerabilities, quality issues, and best practices. Built with advanced NLP models and modern web technologies.
+An intelligent, AI-powered code review system that automatically analyzes code for bugs, security vulnerabilities, quality issues, and best practices using advanced NLP models.
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-red.svg)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)
 ![Transformers](https://img.shields.io/badge/Transformers-4.35+-orange.svg)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 ## ✨ Features
 
@@ -24,27 +25,26 @@ An intelligent, AI-powered code review system that automatically analyzes code f
 - Interactive web dashboard with visualizations
 - Detailed issue categorization and severity levels
 - Actionable recommendations for code improvement
-- Export capabilities for reports
+- Real-time analysis with 2-5 second response times
 
 ### 🚀 Modern Architecture
 - RESTful API with FastAPI
 - Streamlit web interface
 - Docker containerization
-- Scalable and production-ready
+- Production-ready deployment
 
-## 🛠️ Installation
+## 🛠️ Quick Start
 
 ### Prerequisites
 - Python 3.8 or higher
 - pip package manager
-- Git
 
-### Quick Start
+### Installation
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/yourusername/ai-code-reviewer.git
-cd ai-code-reviewer
+git clone https://github.com/yourusername/ai-code-review-assistant.git
+cd ai-code-review-assistant
 ```
 
 2. **Install dependencies**
@@ -52,23 +52,21 @@ cd ai-code-reviewer
 pip install -r requirements.txt
 ```
 
-3. **Run the web application**
+3. **Run the application**
 ```bash
-streamlit run app.py
+# Web interface
+python -m streamlit run app.py --server.port=8501
+
+# API server
+python -m uvicorn api:app --host 0.0.0.0 --port 8000
+
+# Or use the run script
+python run.py web
 ```
 
 4. **Access the application**
-Open your browser and navigate to `http://localhost:8501`
-
-### Alternative: Run with Docker
-
-```bash
-# Build the Docker image
-docker build -t ai-code-reviewer .
-
-# Run the container
-docker run -p 8501:8501 ai-code-reviewer
-```
+- Web Interface: http://localhost:8501
+- API Documentation: http://localhost:8000/docs
 
 ## 🎯 Usage
 
@@ -82,12 +80,10 @@ docker run -p 8501:8501 ai-code-reviewer
 
 ### API Usage
 
-#### Analyze Code via API
-
+#### Analyze Code
 ```python
 import requests
 
-# Analyze code
 response = requests.post("http://localhost:8000/analyze", json={
     "code": "def hello():\n    print('Hello World')",
     "filename": "hello.py",
@@ -100,23 +96,14 @@ print(f"Quality Score: {results['quality_score']}")
 print(f"Issues Found: {len(results['issues'])}")
 ```
 
-#### Upload File for Analysis
-
+#### Upload File
 ```python
-import requests
-
-# Upload and analyze file
 with open("your_code.py", "rb") as f:
     response = requests.post(
         "http://localhost:8000/analyze-file",
         files={"file": f},
-        data={
-            "analysis_types": "Bug Detection,Security Scan,Code Quality",
-            "language": "Python"
-        }
+        data={"analysis_types": "Bug Detection,Security Scan,Code Quality"}
     )
-
-results = response.json()
 ```
 
 ## 📋 Analysis Types
@@ -147,12 +134,6 @@ results = response.json()
 - Naming convention compliance
 - Code formatting standards
 
-### 🔢 Complexity Analysis
-- Halstead complexity metrics
-- Cognitive complexity scoring
-- Function complexity analysis
-- Overall code complexity assessment
-
 ## 🏗️ Architecture
 
 ```
@@ -168,46 +149,25 @@ results = response.json()
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-## 🔧 Configuration
+## 🐳 Docker Deployment
 
-### Environment Variables
+### Build and Run
+```bash
+# Build the Docker image
+docker build -t ai-code-reviewer .
 
-Create a `.env` file in the project root:
-
-```env
-# Model Configuration
-MODEL_CACHE_DIR=./models
-USE_GPU=true
-
-# API Configuration
-API_HOST=0.0.0.0
-API_PORT=8000
-
-# Web Interface
-STREAMLIT_PORT=8501
-STREAMLIT_HOST=localhost
+# Run the container
+docker run -p 8501:8501 -p 8000:8000 ai-code-reviewer
 ```
 
-### Custom Analysis Rules
-
-You can extend the analysis by modifying the pattern dictionaries in `code_reviewer.py`:
-
-```python
-# Add custom bug patterns
-custom_bug_patterns = [
-    {
-        'pattern': r'your_custom_pattern',
-        'title': 'Custom Issue Title',
-        'description': 'Description of the issue',
-        'severity': 'Medium',
-        'category': 'Bug'
-    }
-]
+### Docker Compose
+```bash
+docker-compose up -d
 ```
 
 ## 📊 Performance Metrics
 
-- **Analysis Speed**: ~2-5 seconds for typical files
+- **Analysis Speed**: 2-5 seconds for typical files
 - **Accuracy**: 85%+ for common bug patterns
 - **Supported File Sizes**: Up to 10MB
 - **Concurrent Users**: 50+ (with proper deployment)
@@ -215,63 +175,17 @@ custom_bug_patterns = [
 ## 🧪 Testing
 
 Run the test suite:
-
 ```bash
-# Install test dependencies
-pip install pytest pytest-cov
-
-# Run tests
-pytest tests/ -v --cov=code_reviewer
-
-# Generate coverage report
-pytest --cov=code_reviewer --cov-report=html
+python test_app.py
 ```
-
-## 🚀 Deployment
-
-### Production Deployment with Docker
-
-```bash
-# Build production image
-docker build -t ai-code-reviewer:prod -f Dockerfile.prod .
-
-# Run with environment variables
-docker run -d \
-  -p 8501:8501 \
-  -p 8000:8000 \
-  -e MODEL_CACHE_DIR=/app/models \
-  ai-code-reviewer:prod
-```
-
-### Cloud Deployment
-
-The application is ready for deployment on:
-- **AWS**: Use ECS or Lambda
-- **Google Cloud**: Use Cloud Run or App Engine
-- **Azure**: Use Container Instances or App Service
-- **Heroku**: Use container deployment
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-### Development Setup
-
-```bash
-# Clone and setup development environment
-git clone https://github.com/yourusername/ai-code-reviewer.git
-cd ai-code-reviewer
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install development dependencies
-pip install -r requirements-dev.txt
-
-# Run in development mode
-streamlit run app.py --server.runOnSave true
-```
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 ## 📄 License
 
@@ -286,20 +200,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- **Documentation**: [Wiki](https://github.com/yourusername/ai-code-reviewer/wiki)
-- **Issues**: [GitHub Issues](https://github.com/yourusername/ai-code-reviewer/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/ai-code-reviewer/discussions)
-
-## 🎯 Roadmap
-
-- [ ] **Multi-file project analysis**
-- [ ] **Git integration for pull request reviews**
-- [ ] **Custom rule configuration UI**
-- [ ] **Team collaboration features**
-- [ ] **Integration with popular IDEs**
-- [ ] **Advanced AI models (GPT-based)**
-- [ ] **Performance optimization**
-- [ ] **Enterprise features**
+- **Issues**: [GitHub Issues](https://github.com/yourusername/ai-code-review-assistant/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/ai-code-review-assistant/discussions)
 
 ---
 
