@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  ai-code-reviewer:
+    build: .
+    ports:
+      - "8501:8501"  # Streamlit web interface
+      - "8000:8000"  # FastAPI
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+    environment:
+      - MODEL_CACHE_DIR=/app/models
+      - USE_GPU=false
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add a database for storing analysis results
+  # postgres:
+  #   image: postgres:13
+  #   environment:
+  #     POSTGRES_DB: code_reviewer
+  #     POSTGRES_USER: reviewer
+  #     POSTGRES_PASSWORD: password
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+
+# volumes:
+#   postgres_data:
