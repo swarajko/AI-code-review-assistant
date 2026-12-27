@@ -167,19 +167,38 @@ docker-compose up -d
 
 ## Performance Metrics
 
-The repository now includes a deterministic, self-contained benchmark in
+### Held-out ML evaluation
+
+The primary model results come from a full CodeBERT fine-tuning run on the
+public CodeXGLUE defect-detection dataset. After duplicate removal, the run
+used 21,778 training functions, 2,731 validation functions, and the untouched
+2,732-function test set. The decision threshold was selected on validation
+only.
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC | Average precision |
+|---|---:|---:|---:|---:|---:|---:|
+| TF-IDF + logistic regression baseline | 0.625 | 0.564 | 0.809 | 0.664 | 0.713 | 0.675 |
+| Fine-tuned CodeBERT | 0.566 | 0.515 | 0.927 | 0.662 | 0.701 | 0.696 |
+
+The fine-tuned detector prioritizes recall and improves average precision over
+the baseline, while the baseline is slightly better on F1, accuracy, and
+ROC-AUC for this test run. Full methodology and confusion matrices are in
+[`ML_EVALUATION.md`](ML_EVALUATION.md).
+
+### Deterministic regression benchmark
+
+The repository also includes a small self-contained regression benchmark in
 `evaluation.py`. It contains 11 labelled security, bug, style, quality, and
-syntax cases and reports issue-level precision, recall, F1, and case accuracy.
-Run it with:
+syntax cases and protects the static-analysis rules from regressions. Run it with:
 
 ```bash
 python evaluate.py
 python evaluate.py --json
 ```
 
-The current benchmark result is **precision 1.000, recall 1.000, F1 1.000,
-case accuracy 1.000**. These are benchmark results on the included regression
-cases, not a claim of general-world model accuracy.
+The current rule-regression result is **precision 1.000, recall 1.000, F1
+1.000, case accuracy 1.000**. This is not the learned model's accuracy and
+should not be presented as the ML evaluation result.
 
 ### ML training and external evaluation
 
@@ -198,15 +217,10 @@ python baseline_defect_model.py
 python train_defect_model.py --model-name microsoft/codebert-base
 ```
 
-The full GPU run is configured in `kaggle_run/`. After authenticating the
-Kaggle CLI, push it with `kaggle kernels push -p kaggle_run`, then download
-artifacts with `kaggle kernels output swarajk10/ai-code-review-defect-training
--p artifacts/kaggle`. The downloaded `metrics.json` is the source of truth for
-resume claims; synthetic regression metrics must not be presented as model
-accuracy.
-
-The completed CodeBERT experiment and held-out test results are summarized in
-[`ML_EVALUATION.md`](ML_EVALUATION.md).
+The completed GPU experiment and held-out test results are summarized in
+[`ML_EVALUATION.md`](ML_EVALUATION.md). The training scripts can run locally or
+on a GPU runtime such as Colab; large checkpoint files are intentionally kept
+out of Git history.
 
 ## Testing
 
