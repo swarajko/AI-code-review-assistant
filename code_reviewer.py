@@ -1,10 +1,8 @@
 import ast
 import re
 import math
+import os
 from typing import List, Dict, Any, Optional
-import numpy as np
-from transformers import AutoTokenizer, AutoModelForSequenceClassification, pipeline
-import torch
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -14,16 +12,31 @@ class CodeReviewer:
     quality metrics, and best practices using advanced NLP models.
     """
     
-    def __init__(self):
+    def __init__(self, enable_ai_model: Optional[bool] = None):
+        """Create a reviewer.
+
+        The deterministic checks are the production default.  The old project
+        attempted to use the base CodeBERT checkpoint as a classifier; that
+        checkpoint is not fine-tuned for bug detection.  An optional model can
+        still be enabled explicitly once a task-trained checkpoint is supplied.
+        """
         self.bug_detector = None
         self.security_detector = None
-        self._load_models()
+        self.ai_threshold = float(os.getenv("AI_MODEL_THRESHOLD", "0.7"))
+        if enable_ai_model is None:
+            enable_ai_model = os.getenv("ENABLE_AI_MODEL", "false").lower() == "true"
+        if enable_ai_model:
+            self._load_models()
     
     def _load_models(self):
         """Load pre-trained models for code analysis"""
         try:
-            # Load CodeBERT for bug detection
-            model_name = "microsoft/codebert-base"
+            # Only load an explicitly configured, task-trained classifier.
+            model_name = os.getenv("BUG_MODEL_NAME")
+            if not model_name:
+                raise ValueError("Set BUG_MODEL_NAME to a task-trained classifier")
+            from transformers import pipeline
+            import torch
             self.bug_detector = pipeline(
                 "text-classification",
                 model=model_name,
@@ -48,6 +61,8 @@ class CodeReviewer:
         Returns:
             Dictionary containing analysis results
         """
+        code = code if isinstance(code, str) else ""
+        filename = filename or "code.py"
         if analysis_types is None:
             analysis_types = ["Bug Detection", "Security Scan", "Code Quality"]
         
@@ -60,10 +75,22 @@ class CodeReviewer:
             'complexity_score': 0,
             'recommendations': []
         }
+
+        if not code.strip():
+            results['issues'].append({
+                'title': 'Empty source file',
+                'description': 'No source code was provided for analysis.',
+                'severity': 'Low', 'category': 'Quality', 'line': 1, 'code': ''
+            })
+            results['metrics'] = self._complexity_analysis(code)
+            results['quality_score'] = self._calculate_quality_score(results['issues'], results['metrics'])
+            results['complexity_score'] = self._calculate_complexity_score(results['metrics'])
+            results['recommendations'] = self._generate_recommendations(results['issues'], results['metrics'])
+            return results
         
         # Perform different types of analysis
         if "Bug Detection" in analysis_types:
-            results['issues'].extend(self._detect_bugs(code))
+            results['issues'].extend(self._detect_bugs(code, filename))
         
         if "Security Scan" in analysis_types:
             results['issues'].extend(self._security_scan(code))
@@ -75,6 +102,11 @@ class CodeReviewer:
             results['issues'].extend(self._style_check(code))
         
         if "Complexity Analysis" in analysis_types:
+            results['metrics'].update(self._complexity_analysis(code))
+
+        # Scores and recommendations should be stable regardless of which UI
+        # checkbox was selected, so always calculate the shared metrics.
+        if not results['metrics']:
             results['metrics'].update(self._complexity_analysis(code))
         
         # Calculate overall scores
@@ -111,33 +143,40 @@ class CodeReviewer:
             else:
                 return 'Unknown'
     
-    def _detect_bugs(self, code: str) -> List[Dict[str, Any]]:
+    def _detect_bugs(self, code: str, filename: str = "code.py") -> List[Dict[str, Any]]:
         """Detect potential bugs in the code"""
         issues = []
         
-        # Common bug patterns
+        # AST-backed checks provide accurate line numbers and avoid matching
+        # comments or string literals.
+        if filename.lower().endswith('.py'):
+            try:
+                tree = ast.parse(code)
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Compare) and any(isinstance(op, (ast.Eq, ast.NotEq)) for op in node.ops):
+                        if any(isinstance(value, ast.Constant) and value.value is None for value in node.comparators):
+                            issues.append(self._issue(
+                                'Use identity comparison with None',
+                                'Use "is None" or "is not None" instead of equality comparison with None.',
+                                'Medium', 'Bug', node.lineno, ast.get_source_segment(code, node)))
+                    elif isinstance(node, ast.ExceptHandler) and node.type is None:
+                        issues.append(self._issue(
+                            'Bare except clause',
+                            'Bare except clauses catch all exceptions, including system exits.',
+                            'High', 'Bug', node.lineno, 'except:'))
+                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        body = [item for item in node.body if not isinstance(item, ast.Expr) or not isinstance(item.value, ast.Constant) or not isinstance(item.value.value, str)]
+                        if len(body) == 1 and isinstance(body[0], ast.Pass):
+                            issues.append(self._issue(
+                                'Empty function definition',
+                                'Function is defined but has no implementation.',
+                                'Low', 'Bug', node.lineno, node.name))
+            except SyntaxError as exc:
+                issues.append(self._issue(
+                    'Syntax error', f'Python syntax error: {exc.msg}.', 'High', 'Bug', exc.lineno or 1, ''))
+
+        # Common cross-language bug patterns (kept deliberately conservative).
         bug_patterns = [
-            {
-                'pattern': r'==\s*None',
-                'title': 'Use of == with None',
-                'description': 'Use "is None" instead of "== None" for better performance and clarity',
-                'severity': 'Medium',
-                'category': 'Bug'
-            },
-            {
-                'pattern': r'except\s*:',
-                'title': 'Bare except clause',
-                'description': 'Bare except clauses catch all exceptions, including system exits',
-                'severity': 'High',
-                'category': 'Bug'
-            },
-            {
-                'pattern': r'def\s+\w+\([^)]*\):\s*pass',
-                'title': 'Empty function definition',
-                'description': 'Function is defined but has no implementation',
-                'severity': 'Low',
-                'category': 'Bug'
-            },
             {
                 'pattern': r'while\s+True\s*:',
                 'title': 'Infinite loop without break',
@@ -158,14 +197,7 @@ class CodeReviewer:
         for i, line in enumerate(lines, 1):
             for pattern_info in bug_patterns:
                 if re.search(pattern_info['pattern'], line):
-                    issues.append({
-                        'title': pattern_info['title'],
-                        'description': pattern_info['description'],
-                        'severity': pattern_info['severity'],
-                        'category': pattern_info['category'],
-                        'line': i,
-                        'code': line.strip()
-                    })
+                    issues.append(self._issue(pattern_info['title'], pattern_info['description'], pattern_info['severity'], pattern_info['category'], i, line.strip()))
         
         # AI-powered bug detection using CodeBERT
         if self.bug_detector and len(code) > 10:
@@ -175,10 +207,10 @@ class CodeReviewer:
                 for i, chunk in enumerate(chunks):
                     if len(chunk.strip()) > 20:  # Only analyze substantial chunks
                         prediction = self.bug_detector(chunk)
-                        if prediction[0]['label'] == 'LABEL_1' and prediction[0]['score'] > 0.7:
+                        if prediction[0]['label'] == 'LABEL_1' and prediction[0]['score'] >= self.ai_threshold:
                             issues.append({
                                 'title': 'Potential Bug Detected by AI',
-                                'description': f'AI model detected potential bug with confidence {prediction[0]["score"]:.2f}',
+                                'description': f'AI model detected potential bug with confidence {prediction[0]["score"]:.2f} (threshold {self.ai_threshold:.3f})',
                                 'severity': 'Medium',
                                 'category': 'Bug',
                                 'line': i * 10,  # Approximate line
@@ -187,7 +219,23 @@ class CodeReviewer:
             except Exception as e:
                 print(f"AI bug detection failed: {e}")
         
-        return issues
+        return self._deduplicate_issues(issues)
+
+    @staticmethod
+    def _issue(title: str, description: str, severity: str, category: str, line: Optional[int] = None, code: str = '') -> Dict[str, Any]:
+        return {'title': title, 'description': description, 'severity': severity,
+                'category': category, 'line': line, 'code': code or '', 'confidence': 1.0}
+
+    @staticmethod
+    def _deduplicate_issues(issues: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        seen = set()
+        unique = []
+        for issue in issues:
+            key = (issue.get('title'), issue.get('line'), issue.get('category'))
+            if key not in seen:
+                seen.add(key)
+                unique.append(issue)
+        return unique
     
     def _security_scan(self, code: str) -> List[Dict[str, Any]]:
         """Scan for security vulnerabilities"""
@@ -216,7 +264,7 @@ class CodeReviewer:
                 'category': 'Security'
             },
             {
-                'pattern': r'subprocess\.call\s*\(',
+                'pattern': r'subprocess\.call\s*\([^\n)]*shell\s*=\s*True',
                 'title': 'Use of subprocess.call()',
                 'description': 'subprocess.call() with shell=True is vulnerable to injection',
                 'severity': 'High',
@@ -249,16 +297,9 @@ class CodeReviewer:
         for i, line in enumerate(lines, 1):
             for pattern_info in security_patterns:
                 if re.search(pattern_info['pattern'], line, re.IGNORECASE):
-                    issues.append({
-                        'title': pattern_info['title'],
-                        'description': pattern_info['description'],
-                        'severity': pattern_info['severity'],
-                        'category': pattern_info['category'],
-                        'line': i,
-                        'code': line.strip()
-                    })
+                    issues.append(self._issue(pattern_info['title'], pattern_info['description'], pattern_info['severity'], 'Security', i, line.strip()))
         
-        return issues
+        return self._deduplicate_issues(issues)
     
     def _quality_analysis(self, code: str) -> List[Dict[str, Any]]:
         """Analyze code quality and best practices"""
@@ -272,7 +313,9 @@ class CodeReviewer:
         code_lines = total_lines - comment_lines - empty_lines
         
         # Check for common quality issues
-        if comment_lines / max(code_lines, 1) < 0.1:
+        # Tiny snippets do not need documentation comments; applying this
+        # heuristic only to substantive files avoids noisy false positives.
+        if code_lines >= 10 and comment_lines / max(code_lines, 1) < 0.1:
             issues.append({
                 'title': 'Low comment density',
                 'description': f'Only {comment_lines} comments for {code_lines} lines of code. Consider adding more documentation.',
@@ -369,7 +412,7 @@ class CodeReviewer:
         
         # Maintainability index (simplified)
         halstead_volume = self._calculate_halstead_volume(code)
-        maintainability_index = max(0, 171 - 5.2 * math.log(halstead_volume) - 0.23 * complexity - 16.2 * math.log(max(metrics['lines_of_code'], 1)))
+        maintainability_index = max(0, 171 - 5.2 * math.log(max(halstead_volume, 1)) - 0.23 * complexity - 16.2 * math.log(max(metrics['lines_of_code'], 1)))
         metrics['maintainability_index'] = maintainability_index
         metrics['halstead_volume'] = halstead_volume
         

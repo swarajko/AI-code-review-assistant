@@ -11,7 +11,7 @@ An intelligent, AI-powered code review system that automatically analyzes code f
 ## Features
 
 ### AI-Powered Analysis
-- **Bug Detection**: Uses CodeBERT and pattern matching to identify potential bugs
+- **Bug Detection**: AST-backed and pattern-based checks identify potential bugs with precise line numbers
 - **Security Scanning**: Detects security vulnerabilities and unsafe coding practices
 - **Code Quality Metrics**: Calculates complexity, maintainability, and quality scores
 - **Style Checking**: Enforces coding standards and best practices
@@ -167,17 +167,59 @@ docker-compose up -d
 
 ## Performance Metrics
 
-- **Analysis Speed**: 2-5 seconds for typical files
-- **Accuracy**: 85%+ for common bug patterns
-- **Supported File Sizes**: Up to 10MB
-- **Concurrent Users**: 50+ (with proper deployment)
+The repository now includes a deterministic, self-contained benchmark in
+`evaluation.py`. It contains 11 labelled security, bug, style, quality, and
+syntax cases and reports issue-level precision, recall, F1, and case accuracy.
+Run it with:
+
+```bash
+python evaluate.py
+python evaluate.py --json
+```
+
+The current benchmark result is **precision 1.000, recall 1.000, F1 1.000,
+case accuracy 1.000**. These are benchmark results on the included regression
+cases, not a claim of general-world model accuracy.
+
+### ML training and external evaluation
+
+For learned defect detection, the project uses the public CodeXGLUE defect
+detection dataset (21,854 train, 2,732 validation, 2,732 test functions). The
+training pipeline removes exact normalized duplicates from train/validation,
+keeps the official test split fixed, uses class-weighted cross-entropy, selects
+the decision threshold on validation only, and reports accuracy, precision,
+recall, F1, ROC-AUC, average precision, and the confusion matrix. A character
+TF-IDF/logistic-regression baseline is trained on the same cleaned split.
+
+Local training:
+
+```bash
+python baseline_defect_model.py
+python train_defect_model.py --model-name microsoft/codebert-base
+```
+
+The full GPU run is configured in `kaggle_run/`. After authenticating the
+Kaggle CLI, push it with `kaggle kernels push -p kaggle_run`, then download
+artifacts with `kaggle kernels output swarajk10/ai-code-review-defect-training
+-p artifacts/kaggle`. The downloaded `metrics.json` is the source of truth for
+resume claims; synthetic regression metrics must not be presented as model
+accuracy.
+
+The completed CodeBERT experiment and held-out test results are summarized in
+[`ML_EVALUATION.md`](ML_EVALUATION.md).
 
 ## Testing
 
 Run the test suite:
 ```bash
-python test_app.py
+python -m pytest -q
 ```
+
+The test suite covers the public analysis behavior, stable issue schemas,
+invalid/empty Python input, and the evaluation benchmark. The optional model
+path is disabled by default because `microsoft/codebert-base` is a base encoder,
+not a bug-classification model. To enable a task-trained classifier, set both
+`ENABLE_AI_MODEL=true` and `BUG_MODEL_NAME`.
 
 ## Contributing
 

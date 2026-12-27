@@ -5,11 +5,15 @@ Simple test script for the AI Code Review Assistant
 
 import sys
 import os
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from code_reviewer import CodeReviewer
 
-def test_basic_functionality():
+def run_basic_functionality():
     """Test basic functionality of the code reviewer"""
     print("🧪 Testing AI Code Review Assistant...")
     
@@ -71,7 +75,7 @@ def complex_function():
         print(f"❌ Test failed: {str(e)}")
         return False
 
-def test_language_detection():
+def run_language_detection():
     """Test language detection functionality"""
     print("\n🌐 Testing language detection...")
     
@@ -99,8 +103,8 @@ def main():
     print("=" * 50)
     
     # Run tests
-    test1_passed = test_basic_functionality()
-    test_language_detection()
+    test1_passed = run_basic_functionality()
+    run_language_detection()
     
     print("\n" + "=" * 50)
     if test1_passed:

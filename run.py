@@ -95,7 +95,7 @@ def check_dependencies():
     print("🔍 Checking dependencies...")
     
     required_packages = [
-        'streamlit', 'transformers', 'torch', 'fastapi', 'uvicorn',
+        'streamlit', 'fastapi', 'uvicorn',
         'numpy', 'pandas', 'plotly', 'scikit-learn'
     ]
     

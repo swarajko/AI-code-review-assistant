@@ -122,6 +122,7 @@ logs/
 *.sqlite
 temp/
 uploads/
+artifacts/
 
 # Streamlit
 .streamlit/
