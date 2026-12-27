@@ -1,4 +1,4 @@
-# 🔍 AI Code Review Assistant
+# AI Code Review Assistant
 
 An intelligent, AI-powered code review system that automatically analyzes code for bugs, security vulnerabilities, quality issues, and best practices using advanced NLP models.
 
@@ -8,32 +8,32 @@ An intelligent, AI-powered code review system that automatically analyzes code f
 ![Transformers](https://img.shields.io/badge/Transformers-4.35+-orange.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-## ✨ Features
+## Features
 
-### 🤖 AI-Powered Analysis
+### AI-Powered Analysis
 - **Bug Detection**: Uses CodeBERT and pattern matching to identify potential bugs
 - **Security Scanning**: Detects security vulnerabilities and unsafe coding practices
 - **Code Quality Metrics**: Calculates complexity, maintainability, and quality scores
 - **Style Checking**: Enforces coding standards and best practices
 
-### 🌐 Multi-Language Support
+### Multi-Language Support
 - Python, JavaScript, Java, C++, C#, TypeScript
 - Automatic language detection
 - Language-specific analysis rules
 
-### 📊 Comprehensive Reporting
+### Comprehensive Reporting
 - Interactive web dashboard with visualizations
 - Detailed issue categorization and severity levels
 - Actionable recommendations for code improvement
 - Real-time analysis with 2-5 second response times
 
-### 🚀 Modern Architecture
+### Modern Architecture
 - RESTful API with FastAPI
 - Streamlit web interface
 - Docker containerization
 - Production-ready deployment
 
-## 🛠️ Quick Start
+## Quick Start
 
 ### Prerequisites
 - Python 3.8 or higher
@@ -68,7 +68,7 @@ python run.py web
 - Web Interface: http://localhost:8501
 - API Documentation: http://localhost:8000/docs
 
-## 🎯 Usage
+## Usage
 
 ### Web Interface
 
@@ -106,35 +106,35 @@ with open("your_code.py", "rb") as f:
     )
 ```
 
-## 📋 Analysis Types
+## Analysis Types
 
-### 🐛 Bug Detection
+### Bug Detection
 - Pattern-based bug detection
 - AI-powered analysis using CodeBERT
 - Common programming mistakes
 - Logic errors and edge cases
 
-### 🔒 Security Scan
+### Security Scan
 - SQL injection vulnerabilities
 - Code injection risks (eval, exec)
 - Hardcoded credentials detection
 - Unsafe deserialization
 - Command injection vulnerabilities
 
-### 📈 Code Quality
+### Code Quality
 - Cyclomatic complexity analysis
 - Maintainability index calculation
 - Code duplication detection
 - Function and class metrics
 - Comment density analysis
 
-### 🎨 Style Check
+### Style Check
 - Line length violations
 - Indentation consistency
 - Naming convention compliance
 - Code formatting standards
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
@@ -149,7 +149,7 @@ with open("your_code.py", "rb") as f:
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-## 🐳 Docker Deployment
+## Docker Deployment
 
 ### Build and Run
 ```bash
@@ -165,21 +165,21 @@ docker run -p 8501:8501 -p 8000:8000 ai-code-reviewer
 docker-compose up -d
 ```
 
-## 📊 Performance Metrics
+## Performance Metrics
 
 - **Analysis Speed**: 2-5 seconds for typical files
 - **Accuracy**: 85%+ for common bug patterns
 - **Supported File Sizes**: Up to 10MB
 - **Concurrent Users**: 50+ (with proper deployment)
 
-## 🧪 Testing
+## Testing
 
 Run the test suite:
 ```bash
 python test_app.py
 ```
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -187,18 +187,18 @@ python test_app.py
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - **Microsoft CodeBERT** for the pre-trained code understanding model
 - **Hugging Face Transformers** for the NLP framework
 - **Streamlit** for the web interface
 - **FastAPI** for the REST API framework
 
-## 📞 Support
+## Support
 
 - **Issues**: [GitHub Issues](https://github.com/yourusername/ai-code-review-assistant/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/yourusername/ai-code-review-assistant/discussions)
